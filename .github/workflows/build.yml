@@ -1,0 +1,43 @@
+name: GULER STORE - PS3 SDK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake bison flex gcc g++ make \
+            libelf-dev texinfo libncurses5-dev patch python3 \
+            subversion wget zlib1g-dev libtool libtool-bin \
+            bzip2 libgmp-dev pkg-config libssl-dev clang
+
+      - name: Download PS3DEV
+        run: |
+          git clone https://github.com/ps3dev/ps3dev.git
+          cd ps3dev
+          export PS3DEV="$RUNNER_TEMP/ps3dev-install"
+          export PSL1GHT="$PS3DEV"
+          export PATH="$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin"
+          mkdir -p "$PS3DEV"
+          LOCAL_TOOLCHAIN_BUILD=1 ./build-all.sh
+
+      - name: Check compiler
+        run: |
+          export PS3DEV="$RUNNER_TEMP/ps3dev-install"
+          export PATH="$PATH:$PS3DEV/bin:$PS3DEV/ppu/bin:$PS3DEV/spu/bin"
+          ppu-gcc --version
+
+      - name: Save PS3DEV SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GULER-STORE-PS3DEV-SDK
+          path: ${{ runner.temp }}/ps3dev-install
